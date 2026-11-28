@@ -19,8 +19,11 @@ use BillionSend\Pagination;
  */
 final class EventsService
 {
+    public readonly EventsInboxService $inbox;
+
     public function __construct(private readonly Core $core)
     {
+        $this->inbox = new EventsInboxService($core);
     }
 
     /**

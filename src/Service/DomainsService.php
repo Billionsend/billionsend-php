@@ -20,12 +20,36 @@ use BillionSend\Pagination;
 final class DomainsService
 {
     public readonly DomainsClaimsService $claims;
+    public readonly DomainsForgeService $forge;
     public readonly DomainsUnsubscribePageService $unsubscribePage;
 
     public function __construct(private readonly Core $core)
     {
         $this->claims = new DomainsClaimsService($core);
+        $this->forge = new DomainsForgeService($core);
         $this->unsubscribePage = new DomainsUnsubscribePageService($core);
+    }
+
+    /**
+     * Set up the domain's DNS in one step
+     *
+     * BillionSend extension: finds the DNS provider the domain's zone is on (Domain Connect) and,
+     * when it applies BillionSend's records, returns the link to its confirmation page; the
+     * provider writes the DKIM, MAIL FROM and, when the domain receives, MX records once the person
+     * confirms there. When it can't (the provider offers no Domain Connect, hasn't taken
+     * BillionSend's template, or can't be reached), supported is false and the records of GET
+     * /domains/{id} are added by hand as before. Nothing is written by this call, and DMARC is
+     * never part of it.
+     *
+     * GET /domains/{id}/connect (domains.connect)
+     *
+     * @param string $id
+     * @param RequestOptions $options
+     * @return array<string, mixed>
+     */
+    public function connect(string $id, array $options = []): array
+    {
+        return $this->core->request(new Operation('domains.connect', 'GET', '/domains/{id}/connect', ['id' => $id], false, false, []), [], null, $options);
     }
 
     /**
@@ -124,6 +148,9 @@ final class DomainsService
 
     /**
      * Verify a domain
+     *
+     * The body is optional. `{ "scope": ["forge"] }` asks to check only the Forge records; no
+     * domain has Forge enabled, so it answers 409 forge_not_enabled.
      *
      * POST /domains/{id}/verify (domains.verify)
      *

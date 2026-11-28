@@ -23,10 +23,14 @@ final class InboxesService
     public readonly InboxesCodesService $codes;
     public readonly InboxesDraftsService $drafts;
     public readonly InboxesEventsService $events;
+    public readonly InboxesFiltersService $filters;
+    public readonly InboxesForwardAddressesService $forwardAddresses;
     public readonly InboxesLabelsService $labels;
+    public readonly InboxesMessagesService $messages;
     public readonly InboxesQuarantineService $quarantine;
     public readonly InboxesSafetyService $safety;
     public readonly InboxesThreadsService $threads;
+    public readonly InboxesWebhookService $webhook;
 
     public function __construct(private readonly Core $core)
     {
@@ -34,10 +38,14 @@ final class InboxesService
         $this->codes = new InboxesCodesService($core);
         $this->drafts = new InboxesDraftsService($core);
         $this->events = new InboxesEventsService($core);
+        $this->filters = new InboxesFiltersService($core);
+        $this->forwardAddresses = new InboxesForwardAddressesService($core);
         $this->labels = new InboxesLabelsService($core);
+        $this->messages = new InboxesMessagesService($core);
         $this->quarantine = new InboxesQuarantineService($core);
         $this->safety = new InboxesSafetyService($core);
         $this->threads = new InboxesThreadsService($core);
+        $this->webhook = new InboxesWebhookService($core);
     }
 
     /**
@@ -160,9 +168,10 @@ final class InboxesService
     /**
      * Update an inbox
      *
-     * Its name or from_name; BillionSend extension: expires_in, a new lifetime counted from now. On
-     * a shared-domain inbox a new from_name is reviewed first (503 while that review is
-     * unavailable). Returns the full inbox.
+     * Its name or from_name; BillionSend extensions: expires_in, a new lifetime counted from now,
+     * signature, added to everything the inbox sends, and deactivate_at, which stops the inbox
+     * taking and sending mail without deleting it. On a shared-domain inbox a new from_name is
+     * reviewed first (503 while that review is unavailable). Returns the full inbox.
      *
      * PATCH /inboxes/{inbox_id} (inboxes.update)
      *

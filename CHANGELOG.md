@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+The OpenAPI snapshot follows the document the API publishes now, 243 operations (up from 193), all with a method.
+
+- New services and operations: `billing` (`get`, `plans->list`, `plan->change`, `addons->set`, `overage->set`, `portal->create`, `invoices->list`, `subscription->cancel` and `resume`, with `invoices->listAll()`) and `agent->billing` (`get`, `subscribe`, `payInvoice`, `cancel`); `team` (`get`, `update`, `members->list`, `update` and `remove`, `invitations->list`, `create`, `revoke` and `sendAgain`); `notifications` (`get`, `preferences->set`, `addresses->add`, `remove` and `sendAgain`); `exports->create` and `get`; `contacts->unreachable->remove`; `domains->connect`; `domains->forge->enable`; `webhooks->test`; `templates->versions->restore`.
+- New operations on what is already there: `broadcasts->pause`, `resume`, `unschedule` and `test`; `automations->runs->retry` and `retryFailed`; `events->inbox->replay` and `replayDead`; `inboxes->filters->set`, `inboxes->webhook->set`, `inboxes->forwardAddresses` (`create`, `list`, `delete`, `sendConfirmation`), `inboxes->threads->assign` and `inboxes->messages->import`.
+- `inboxes->messages->import($inboxId, $message, $params)` sends `$message` (a string) as `message/rfc822`, unchanged. Like an upload it is not repeated after a 5xx or a lost answer; a 429 is still retried. `Core::request()` takes a string body for an operation that declares one (`Operation::$rawBody`).
+- A list with an `after` cursor but no `before` (`billing->invoices->list()`) walks forward only through its `listAll()`; its documentation says so.
+- An inbox answers `signature` and `deactivate_at` and takes both on update; a domain's records answer `routing_policy` and `proxy_status`; an automation run answers `status_reason`; `usage` answers `receiving` and the `by_kind` split of the email counts; a template can be a draft, and its `published_at` may be `null`; an agent's `status` can be `paid`.
+
 ## 0.3.0 (2026-11-28)
 
 The OpenAPI snapshot follows the published document again, 193 operations, all with a method.

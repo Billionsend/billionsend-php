@@ -108,7 +108,7 @@ final class EmailsReceivingService
      *
      * GET /emails/receiving (emails.receiving.list)
      *
-     * @param array{limit?: int, after?: string, before?: string, wait?: int, since?: string, inbox_id?: string, to?: string, from?: string, subject_contains?: string, unread?: string, include_quarantined?: string, quarantined?: string} $params
+     * @param array{limit?: int, after?: string, before?: string, wait?: int, since?: string, start_date?: string, end_date?: string, inbox_id?: string, to?: string, from?: string, subject_contains?: string, unread?: string, include_quarantined?: string, quarantined?: string} $params
      * - limit: Page size, 1-100 (default 20)
      * - after: Cursor: id of the last item of the current page; returns the next page. Must be an
      * id this list returned; there is no sentinel value.
@@ -119,6 +119,10 @@ final class EmailsReceivingService
      * - since: BillionSend extension: only mail received after this instant; with wait it means
      * mail that became visible after it (delivered, or released from screening), and with no cursor
      * it defaults to one minute before the request
+     * - start_date: Only mail received at or after this ISO 8601 date (the start of that UTC day)
+     * or datetime
+     * - end_date: Only mail received at or before this ISO 8601 datetime; a date alone means the
+     * end of that UTC day
      * - inbox_id: BillionSend extension: only mail delivered into this inbox, by inbox ID or email
      * address (as in the /inboxes/{inbox_id} paths)
      * - to: BillionSend extension: only mail with this address in received_for

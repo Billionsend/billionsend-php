@@ -23,6 +23,7 @@ final class ContactsService
     public readonly ContactsImportsService $imports;
     public readonly ContactsSegmentsService $segments;
     public readonly ContactsTopicsService $topics;
+    public readonly ContactsUnreachableService $unreachable;
 
     public function __construct(private readonly Core $core)
     {
@@ -30,6 +31,7 @@ final class ContactsService
         $this->imports = new ContactsImportsService($core);
         $this->segments = new ContactsSegmentsService($core);
         $this->topics = new ContactsTopicsService($core);
+        $this->unreachable = new ContactsUnreachableService($core);
     }
 
     /**

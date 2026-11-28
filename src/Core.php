@@ -73,11 +73,11 @@ final class Core
      * Calls one operation and returns its decoded JSON answer.
      *
      * @param array<string, mixed> $params
-     * @param array<mixed>|null $body
+     * @param array<mixed>|string|null $body a string for an operation that takes the caller's bytes (rawBody)
      * @param RequestOptions $options
      * @return array<string, mixed>
      */
-    public function request(Operation $op, array $params, ?array $body, array $options): array
+    public function request(Operation $op, array $params, array|string|null $body, array $options): array
     {
         [$request, $keyed, $repeatable, $maxRetries] = $this->prepare($op, $params, $body, $options, false);
         $response = $this->send($request, $keyed, $repeatable, $maxRetries, false);
@@ -125,11 +125,11 @@ final class Core
 
     /**
      * @param array<string, mixed> $params
-     * @param array<mixed>|null $body
+     * @param array<mixed>|string|null $body a string for an operation that takes the caller's bytes (rawBody)
      * @param array<string, mixed> $options
      * @return array{0: Request, 1: bool, 2: bool, 3: int}
      */
-    private function prepare(Operation $op, array $params, ?array $body, array $options, bool $stream): array
+    private function prepare(Operation $op, array $params, array|string|null $body, array $options, bool $stream): array
     {
         if (!$op->noAuth && ($this->apiKey === null || $this->apiKey === '')) {
             throw new AuthenticationError(
@@ -173,8 +173,12 @@ final class Core
             }
         }
         $encoded = null;
-        if ($body !== null && $op->fileFields !== null) {
-            [$encoded, $headers['content-type']] = Multipart::encode($body, $op->fileFields);
+        if ($body !== null && $op->rawBody !== null) {
+            // The caller's bytes, sent as they are.
+            $encoded = (string) $body;
+            $headers['content-type'] = $op->rawBody;
+        } elseif ($body !== null && $op->fileFields !== null) {
+            [$encoded, $headers['content-type']] = Multipart::encode((array) $body, $op->fileFields);
         } elseif ($body !== null) {
             // An empty PHP array is an empty JSON object unless the body is a list.
             $value = $body === [] && !$op->listBody ? new \stdClass() : $body;
@@ -194,7 +198,7 @@ final class Core
         self::checkHeaders($headers);
         $keyed = isset($headers['idempotency-key']);
         // An upload is not repeated after a lost answer, whatever its method.
-        $repeatable = $keyed || ($op->fileFields === null && in_array($op->method, self::SAFE_METHODS, true));
+        $repeatable = $keyed || ($op->fileFields === null && $op->rawBody === null && in_array($op->method, self::SAFE_METHODS, true));
         $maxRetries = (int) ($options['max_retries'] ?? $this->maxRetries);
         $timeout = (float) ($options['timeout'] ?? $this->timeout);
         return [new Request($op->method, $url, $headers, $encoded, $timeout), $keyed, $repeatable, $maxRetries];

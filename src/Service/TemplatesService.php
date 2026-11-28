@@ -19,8 +19,11 @@ use BillionSend\Pagination;
  */
 final class TemplatesService
 {
+    public readonly TemplatesVersionsService $versions;
+
     public function __construct(private readonly Core $core)
     {
+        $this->versions = new TemplatesVersionsService($core);
     }
 
     /**

@@ -174,6 +174,23 @@ final class BroadcastsService
     }
 
     /**
+     * Pause a sending broadcast
+     *
+     * BillionSend extension. Stops a broadcast that is sending: rows not yet handed to SES wait,
+     * and `POST /broadcasts/{id}/resume` goes on. A broadcast that is not sending answers 400.
+     *
+     * POST /broadcasts/{id}/pause (broadcasts.pause)
+     *
+     * @param string $id
+     * @param RequestOptions $options
+     * @return array<string, mixed>
+     */
+    public function pause(string $id, array $options = []): array
+    {
+        return $this->core->request(new Operation('broadcasts.pause', 'POST', '/broadcasts/{id}/pause', ['id' => $id], false, false, []), [], null, $options);
+    }
+
+    /**
      * List broadcast recipients
      *
      * The recipients of a broadcast that had one outcome: `type` (required) is sent, delivered,
@@ -221,6 +238,24 @@ final class BroadcastsService
     }
 
     /**
+     * Resume a paused broadcast
+     *
+     * BillionSend extension. Goes on with a broadcast the team paused or the bounce check stopped
+     * (which also lets go what a failed first-send review held). A pause BillionSend set is lifted
+     * only by BillionSend.
+     *
+     * POST /broadcasts/{id}/resume (broadcasts.resume)
+     *
+     * @param string $id
+     * @param RequestOptions $options
+     * @return array<string, mixed>
+     */
+    public function resume(string $id, array $options = []): array
+    {
+        return $this->core->request(new Operation('broadcasts.resume', 'POST', '/broadcasts/{id}/resume', ['id' => $id], false, false, []), [], null, $options);
+    }
+
+    /**
      * Send a broadcast
      *
      * POST /broadcasts/{id}/send (broadcasts.send)
@@ -233,6 +268,43 @@ final class BroadcastsService
     public function send(string $id, ?array $body = null, array $options = []): array
     {
         return $this->core->request(new Operation('broadcasts.send', 'POST', '/broadcasts/{id}/send', ['id' => $id], false, false, []), [], $body, $options);
+    }
+
+    /**
+     * Send a test of a broadcast
+     *
+     * BillionSend extension. Sends the broadcast's current content, rendered the way the fan-out
+     * renders it (merge fields, preheader, the default unsubscribe footer), to the person behind
+     * the key or token, with the subject marked as a test. A real email through the plan's quota; a
+     * team may send ten tests an hour.
+     *
+     * POST /broadcasts/{id}/test (broadcasts.test)
+     *
+     * @param string $id
+     * @param RequestOptions $options
+     * @return array<string, mixed>
+     */
+    public function test(string $id, array $options = []): array
+    {
+        return $this->core->request(new Operation('broadcasts.test', 'POST', '/broadcasts/{id}/test', ['id' => $id], false, false, []), [], null, $options);
+    }
+
+    /**
+     * Withdraw a schedule
+     *
+     * BillionSend extension. Turns a scheduled broadcast back into a draft to edit it, and deletes
+     * the job that was waiting for its time. Only while its time has not come; a broadcast of a
+     * group changes only through its group.
+     *
+     * POST /broadcasts/{id}/unschedule (broadcasts.unschedule)
+     *
+     * @param string $id
+     * @param RequestOptions $options
+     * @return array<string, mixed>
+     */
+    public function unschedule(string $id, array $options = []): array
+    {
+        return $this->core->request(new Operation('broadcasts.unschedule', 'POST', '/broadcasts/{id}/unschedule', ['id' => $id], false, false, []), [], null, $options);
     }
 
     /**

@@ -99,4 +99,41 @@ final class AutomationsRunsService
     {
         return Pagination::walk(fn (array $page): array => $this->list($id, $page, $options), $params);
     }
+
+    /**
+     * Retry a run that failed on our side
+     *
+     * BillionSend extension. Retries one run that failed with an internal error: it goes on from
+     * where it stood and the steps it finished are not run again. A run that failed for any other
+     * reason, or is not failed, answers 409.
+     *
+     * POST /automations/{id}/runs/{run_id}/retry (automations.runs.retry)
+     *
+     * @param string $id Automation id
+     * @param string $runId Run id
+     * @param RequestOptions $options
+     * @return array<string, mixed>
+     */
+    public function retry(string $id, string $runId, array $options = []): array
+    {
+        return $this->core->request(new Operation('automations.runs.retry', 'POST', '/automations/{id}/runs/{run_id}/retry', ['id' => $id, 'run_id' => $runId], false, false, []), [], null, $options);
+    }
+
+    /**
+     * Retry every run that failed on our side
+     *
+     * BillionSend extension. Retries every run of the automation that failed with an internal error
+     * within the last `days` (all of them without it), each from where it stood.
+     *
+     * POST /automations/{id}/runs/retry-failed (automations.runs.retryFailed)
+     *
+     * @param string $id Automation id
+     * @param array<string, mixed>|null $body The request body.
+     * @param RequestOptions $options
+     * @return array<string, mixed>
+     */
+    public function retryFailed(string $id, ?array $body = null, array $options = []): array
+    {
+        return $this->core->request(new Operation('automations.runs.retryFailed', 'POST', '/automations/{id}/runs/retry-failed', ['id' => $id], false, false, []), [], $body, $options);
+    }
 }

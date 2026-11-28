@@ -139,11 +139,15 @@ foreach ($doc['paths'] as $path => $item) {
         $body = null;
         $bodyRequired = false;
         $fileFields = null;
+        $rawBody = null;
         if (isset($o['requestBody'])) {
             $bodyRequired = (bool) ($o['requestBody']['required'] ?? false);
             foreach ($o['requestBody']['content'] as $ct => $c) {
                 $body = schemaOf($doc, $c['schema'] ?? null);
-                if ($ct === 'multipart/form-data') {
+                if (($body['format'] ?? '') === 'binary') {
+                    // A message/rfc822 body is the caller's bytes, sent as they are.
+                    $rawBody = $ct;
+                } elseif ($ct === 'multipart/form-data') {
                     $fileFields = array_keys(array_filter($body['properties'] ?? [], fn ($p) => ($p['format'] ?? '') === 'binary'));
                 } elseif ($ct !== 'application/json') {
                     fwrite(STDERR, "$id: unknown request content type $ct\n");
@@ -152,9 +156,13 @@ foreach ($doc['paths'] as $path => $item) {
             }
         }
         $paginated = false;
+        $backward = false;
         foreach ($query as $p) {
             if ($p['name'] === 'after' && isset($resp['properties']['data'], $resp['properties']['has_more'])) {
                 $paginated = true;
+            }
+            if ($p['name'] === 'before') {
+                $backward = true;
             }
         }
         $ops[] = [
@@ -175,6 +183,8 @@ foreach ($doc['paths'] as $path => $item) {
             'bodyRequired' => $bodyRequired,
             'fileFields' => $fileFields,
             'paginated' => $paginated,
+            'backward' => $backward,
+            'rawBody' => $rawBody,
         ];
     }
 }
@@ -259,7 +269,10 @@ function method(array $op): string
         $shape = $isList ? 'list<array<string, mixed>>' : 'array<string, mixed>';
         $desc = trim(preg_replace('/\s+/', ' ', $op['body']['description'] ?? '') ?? '');
         $desc = $desc === '' ? 'The request body.' : $desc;
-        if ($op['fileFields'] !== null) {
+        if ($op['rawBody'] !== null) {
+            $shape = 'string';
+            $desc = "The message in RFC 5322 form, sent as {$op['rawBody']}, as it is. It is not repeated after a 5xx, a timeout or a dropped connection; a 429 is still retried.";
+        } elseif ($op['fileFields'] !== null) {
             $fields = [];
             foreach ($op['body']['properties'] as $key => $p) {
                 $isFile = in_array($key, $op['fileFields'], true);
@@ -270,7 +283,10 @@ function method(array $op): string
             $shape = 'array{' . implode(', ', $fields) . '}';
             $desc = 'Sent as multipart/form-data; an array field is encoded as JSON. A file is its content as a string, an open stream or a FileUpload. The upload is repeated only after a 429.';
         }
-        if ($op['bodyRequired']) {
+        if ($op['rawBody'] !== null) {
+            $args[] = 'string $body';
+            $doc .= "     * @param $shape \$body $desc\n";
+        } elseif ($op['bodyRequired']) {
             $args[] = 'array $body';
             $doc .= "     * @param $shape \$body $desc\n";
         } else {
@@ -296,7 +312,7 @@ function method(array $op): string
     $doc .= "     * @param RequestOptions \$options\n";
     $headerNames = array_map(fn ($p) => var_export($p['name'], true), $op['headers']);
     $spec = sprintf(
-        "new Operation(%s, %s, %s, [%s], %s, %s, [%s]%s%s)",
+        "new Operation(%s, %s, %s, [%s], %s, %s, [%s]%s%s%s)",
         var_export($op['id'], true),
         var_export($op['method'], true),
         var_export($op['path'], true),
@@ -306,6 +322,7 @@ function method(array $op): string
         implode(', ', $headerNames),
         ($op['body']['type'] ?? null) === 'array' ? ', listBody: true' : '',
         $op['fileFields'] === null ? '' : ', fileFields: [' . implode(', ', array_map(fn ($f) => var_export($f, true), $op['fileFields'])) . ']',
+        $op['rawBody'] === null ? '' : ', rawBody: ' . var_export($op['rawBody'], true),
     );
     $params = $hasParams ? '$params' : '[]';
     $name = $op['name'];
@@ -332,7 +349,9 @@ function method(array $op): string
         $callArgs[] = '$page';
         $callArgs[] = '$options';
         $out .= "\n    /**\n     * Walks every item of $name(), fetching pages as it goes: forward from\n";
-        $out .= "     * \$params['after'], or backward when \$params['before'] is set. A failed page\n     * throws its BillionSendError.\n     *\n";
+        $out .= $op['backward']
+            ? "     * \$params['after'], or backward when \$params['before'] is set. A failed page\n     * throws its BillionSendError.\n     *\n"
+            : "     * \$params['after']. A failed page throws its BillionSendError.\n     *\n";
         foreach ($op['pathParams'] as $p) {
             $out .= '     * @param string $' . camel($p['name']) . "\n";
         }
@@ -398,6 +417,8 @@ foreach ($ops as $op) {
     }
     if ($op['fileFields'] !== null) {
         $args[] = '[' . implode(', ', array_map(fn ($f) => var_export($f, true) . " => 'x'", $op['fileFields'])) . ']';
+    } elseif ($op['rawBody'] !== null) {
+        $args[] = "'x'";
     } elseif ($op['body'] !== null) {
         $args[] = '[]';
     }

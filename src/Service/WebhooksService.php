@@ -126,6 +126,24 @@ final class WebhooksService
     }
 
     /**
+     * Send a test event to a webhook
+     *
+     * BillionSend extension. Posts a signed `email.sent` test event (`test: true`) to the endpoint
+     * now and answers with its outcome; the delivery is recorded like any other. Only ports 443 and
+     * 8443; ten test events a minute per team.
+     *
+     * POST /webhooks/{id}/test (webhooks.test)
+     *
+     * @param string $id
+     * @param RequestOptions $options
+     * @return array<string, mixed>
+     */
+    public function test(string $id, array $options = []): array
+    {
+        return $this->core->request(new Operation('webhooks.test', 'POST', '/webhooks/{id}/test', ['id' => $id], false, false, []), [], null, $options);
+    }
+
+    /**
      * Update a webhook
      *
      * PATCH /webhooks/{id} (webhooks.update)

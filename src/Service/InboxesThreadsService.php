@@ -29,6 +29,25 @@ final class InboxesThreadsService
     }
 
     /**
+     * Assign a thread
+     *
+     * BillionSend extension: gives the thread to a member of the team (`user_id`, as `GET
+     * /team/members` lists them), or to nobody with `user_id: null`. Any member's team key may.
+     *
+     * PUT /inboxes/{inbox_id}/threads/{thread_id}/assignee (inboxes.threads.assign)
+     *
+     * @param string $inboxId The inbox ID or its email address, such as support@example.com
+     * @param string $threadId The thread ID
+     * @param array<string, mixed> $body The request body.
+     * @param RequestOptions $options
+     * @return array<string, mixed>
+     */
+    public function assign(string $inboxId, string $threadId, array $body, array $options = []): array
+    {
+        return $this->core->request(new Operation('inboxes.threads.assign', 'PUT', '/inboxes/{inbox_id}/threads/{thread_id}/assignee', ['inbox_id' => $inboxId, 'thread_id' => $threadId], false, false, []), [], $body, $options);
+    }
+
+    /**
      * Delete a thread
      *
      * Moves it to trash, where it is deleted after 30 days; moving it out of trash restores it.

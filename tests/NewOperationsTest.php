@@ -33,6 +33,10 @@ final class NewOperationsTest extends TestCase
         yield 'automations.stop cancelling its runs' => [fn (Client $c) => $c->automations->stop('a1', ['cancel_runs' => true]), 'POST', '/automations/a1/stop', '{"cancel_runs":true}'];
         yield 'automations.update' => [fn (Client $c) => $c->automations->update('a1', ['status' => 'enabled']), 'PATCH', '/automations/a1', '{"status":"enabled"}'];
         yield 'automations.validate' => [fn (Client $c) => $c->automations->validate(['steps' => [], 'connections' => []]), 'POST', '/automations/validate', '{"steps":[],"connections":[]}'];
+        yield 'broadcasts.pause' => [fn (Client $c) => $c->broadcasts->pause('b1'), 'POST', '/broadcasts/b1/pause'];
+        yield 'broadcasts.resume' => [fn (Client $c) => $c->broadcasts->resume('b1'), 'POST', '/broadcasts/b1/resume'];
+        yield 'inboxes.update with a signature and a deactivation time' => [fn (Client $c) => $c->inboxes->update('i1', ['signature' => 'Ana, Acme', 'deactivate_at' => null]), 'PATCH', '/inboxes/i1', '{"signature":"Ana, Acme","deactivate_at":null}'];
+        yield 'billing.invoices.list' => [fn (Client $c) => $c->billing->invoices->list($q), 'GET', '/billing/invoices?limit=2&after=x'];
         yield 'brand.get' => [fn (Client $c) => $c->brand->get(), 'GET', '/brand'];
         yield 'brand.logo.delete' => [fn (Client $c) => $c->brand->logo->delete(), 'DELETE', '/brand/logo'];
         yield 'brand.update' => [fn (Client $c) => $c->brand->update(['accent_color' => null]), 'PATCH', '/brand', '{"accent_color":null}'];
@@ -100,6 +104,7 @@ final class NewOperationsTest extends TestCase
     {
         yield 'automations' => [fn (Client $c) => $c->automations->listAll(), '/automations'];
         yield 'automation runs' => [fn (Client $c) => $c->automations->runs->listAll('a1'), '/automations/a1/runs'];
+        yield 'invoices' => [fn (Client $c) => $c->billing->invoices->listAll(), '/billing/invoices'];
         yield 'broadcast groups' => [fn (Client $c) => $c->broadcastGroups->listAll(), '/broadcast-groups'];
         yield 'contact topics' => [fn (Client $c) => $c->contacts->topics->listAll('c1'), '/contacts/c1/topics'];
         yield 'topics' => [fn (Client $c) => $c->topics->listAll(), '/topics'];
@@ -136,5 +141,29 @@ final class NewOperationsTest extends TestCase
         $this->assertCount(2, $t->requests);
         $this->assertMatchesRegularExpression(self::UUID_V4, $t->requests[0]->headers['idempotency-key']);
         $this->assertSame($t->requests[0]->headers['idempotency-key'], $t->requests[1]->headers['idempotency-key']);
+    }
+
+    public function testImportsAMessageAsRawBytes(): void
+    {
+        $message = "From: ana@example.com\r\nSubject: Hi\r\n\r\nHello\r\n";
+        [$client, $t] = $this->client(fn (int $n) => FakeTransport::json(201, '{"object":"inbox_import","id":"e1","thread_id":"t1","status":"imported"}'));
+        $answer = $client->inboxes->messages->import('support@acme.dev', $message, ['received_at' => '2024-05-01T10:00:00Z', 'thread_key' => 'thr-1', 'read' => 'true']);
+        $this->assertSame('imported', $answer['status']);
+        $this->assertSame('POST', $t->requests[0]->method);
+        $this->assertSame('https://api.test/inboxes/support%40acme.dev/messages/import?received_at=2024-05-01T10%3A00%3A00Z&thread_key=thr-1&read=true', $t->requests[0]->url);
+        $this->assertSame('message/rfc822', $t->requests[0]->headers['content-type']);
+        $this->assertSame($message, $t->requests[0]->body);
+    }
+
+    public function testAnImportIsNotRepeatedAfterAServerError(): void
+    {
+        [$client, $t] = $this->client(fn (int $n) => FakeTransport::json(503, '{"name":"service_unavailable","message":"later"}'));
+        try {
+            $client->inboxes->messages->import('i1', 'x', ['received_at' => '2024-05-01T10:00:00Z']);
+            $this->fail('no error');
+        } catch (\BillionSend\Exception\BillionSendError) {
+        }
+        $this->assertCount(1, $t->requests);
+        $this->assertSame([], $this->waits);
     }
 }

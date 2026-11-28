@@ -2,7 +2,7 @@
 
 The official PHP client for the [BillionSend](https://billionsend.com) email API: send email, run inboxes for people and agents, stream inbox events, verify webhooks, and manage domains, contacts and broadcasts.
 
-- Every API operation (193), generated from the BillionSend OpenAPI document.
+- Every API operation (243), generated from the BillionSend OpenAPI document.
 - Errors as classes, all `BillionSendError`s with the status, the API's error name and the request id.
 - Safe sends: every send carries an `Idempotency-Key`, so retries after a timeout never send twice.
 - Generators for every list, and live inbox events with automatic resume.
@@ -129,6 +129,14 @@ try {
 Some mistakes are caught before anything is sent: an empty, `.` or `..` path parameter (`BillionSendError`), a header value with a non-ASCII or control character, such as an idempotency key (`BillionSendError` named `invalid_header`), and a control character in the API key or an upload field of the wrong type (`InvalidArgumentException`).
 
 `getErrorName()` is the API's error name (such as `validation_error`); `getRequestId()` is the answer's `x-request-id`, the request on the dashboard's Logs page.
+
+## Importing a message
+
+`inboxes->messages->import($inbox, $message, ['received_at' => ...])` moves one historic message into an inbox. `$message` is the RFC 5322 text as a string; it is sent as `message/rfc822`, as it is, and like an upload it is not repeated after a 5xx or a lost answer (a 429 is still retried). `received_at` is required, `thread_key` groups messages into one thread and `read` marks it read. Sending the same bytes to the same inbox again answers `status: duplicate` and changes nothing.
+
+```php
+$client->inboxes->messages->import('support@acme.dev', (string) file_get_contents('old-1.eml'), ['received_at' => '2024-05-01T10:00:00Z']);
+```
 
 ## Retries and idempotency
 

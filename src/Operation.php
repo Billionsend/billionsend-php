@@ -16,6 +16,7 @@ final class Operation
      * @param list<string> $headerParams the names of the parameters sent as headers
      * @param bool $listBody the body is a JSON array (an empty PHP array is sent as [], not {})
      * @param list<string>|null $fileFields set when the body is multipart/form-data: the fields that are files
+     * @param string|null $rawBody set when the body is the caller's bytes: its content type (message/rfc822)
      */
     public function __construct(
         public readonly string $id,
@@ -27,6 +28,7 @@ final class Operation
         public readonly array $headerParams = [],
         public readonly bool $listBody = false,
         public readonly ?array $fileFields = null,
+        public readonly ?string $rawBody = null,
     ) {
     }
 }
