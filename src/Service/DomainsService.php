@@ -155,11 +155,12 @@ final class DomainsService
      * POST /domains/{id}/verify (domains.verify)
      *
      * @param string $id
+     * @param array<string, mixed>|null $body The request body.
      * @param RequestOptions $options
      * @return array<string, mixed>
      */
-    public function verify(string $id, array $options = []): array
+    public function verify(string $id, ?array $body = null, array $options = []): array
     {
-        return $this->core->request(new Operation('domains.verify', 'POST', '/domains/{id}/verify', ['id' => $id], false, false, []), [], null, $options);
+        return $this->core->request(new Operation('domains.verify', 'POST', '/domains/{id}/verify', ['id' => $id], false, false, []), [], $body, $options);
     }
 }

@@ -34,11 +34,12 @@ final class DomainsForgeService
      * POST /domains/{id}/forge (domains.forge.enable)
      *
      * @param string $id
+     * @param array<string, mixed>|null $body The request body.
      * @param RequestOptions $options
      * @return array<string, mixed>
      */
-    public function enable(string $id, array $options = []): array
+    public function enable(string $id, ?array $body = null, array $options = []): array
     {
-        return $this->core->request(new Operation('domains.forge.enable', 'POST', '/domains/{id}/forge', ['id' => $id], false, false, []), [], null, $options);
+        return $this->core->request(new Operation('domains.forge.enable', 'POST', '/domains/{id}/forge', ['id' => $id], false, false, []), [], $body, $options);
     }
 }

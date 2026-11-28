@@ -155,6 +155,18 @@ final class NewOperationsTest extends TestCase
         $this->assertSame($message, $t->requests[0]->body);
     }
 
+    public function testDomainVerifyAndForgeEnableTakeAnOptionalBody(): void
+    {
+        [$client, $t] = $this->client(fn (int $n) => FakeTransport::json(200, '{"id":"d1"}'));
+        $client->domains->verify('d1');
+        $client->domains->verify('d1', ['scope' => ['forge']]);
+        $client->domains->forge->enable('d1');
+        $client->domains->forge->enable('d1', ['custom_return_path' => 'bounces']);
+        $this->assertSame([null, '{"scope":["forge"]}', null, '{"custom_return_path":"bounces"}'], array_map(fn ($r) => $r->body, $t->requests));
+        $this->assertSame(['https://api.test/domains/d1/verify', 'https://api.test/domains/d1/verify', 'https://api.test/domains/d1/forge', 'https://api.test/domains/d1/forge'], array_map(fn ($r) => $r->url, $t->requests));
+        $this->assertArrayNotHasKey('content-type', $t->requests[0]->headers);
+    }
+
     public function testAnImportIsNotRepeatedAfterAServerError(): void
     {
         [$client, $t] = $this->client(fn (int $n) => FakeTransport::json(503, '{"name":"service_unavailable","message":"later"}'));
