@@ -20,11 +20,13 @@ use BillionSend\Pagination;
 final class InboxesService
 {
     public readonly InboxesAgentService $agent;
+    public readonly InboxesCalendarService $calendar;
     public readonly InboxesCodesService $codes;
     public readonly InboxesDraftsService $drafts;
     public readonly InboxesEventsService $events;
     public readonly InboxesFiltersService $filters;
     public readonly InboxesForwardAddressesService $forwardAddresses;
+    public readonly InboxesIdentityService $identity;
     public readonly InboxesLabelsService $labels;
     public readonly InboxesMessagesService $messages;
     public readonly InboxesQuarantineService $quarantine;
@@ -35,11 +37,13 @@ final class InboxesService
     public function __construct(private readonly Core $core)
     {
         $this->agent = new InboxesAgentService($core);
+        $this->calendar = new InboxesCalendarService($core);
         $this->codes = new InboxesCodesService($core);
         $this->drafts = new InboxesDraftsService($core);
         $this->events = new InboxesEventsService($core);
         $this->filters = new InboxesFiltersService($core);
         $this->forwardAddresses = new InboxesForwardAddressesService($core);
+        $this->identity = new InboxesIdentityService($core);
         $this->labels = new InboxesLabelsService($core);
         $this->messages = new InboxesMessagesService($core);
         $this->quarantine = new InboxesQuarantineService($core);
@@ -111,13 +115,14 @@ final class InboxesService
      *
      * GET /inboxes (inboxes.list)
      *
-     * @param array{limit?: int, after?: string, before?: string, kind?: string} $params
+     * @param array{limit?: int, after?: string, before?: string, kind?: string, pod_id?: string} $params
      * - limit: Page size, 1-100 (default 20)
      * - after: Cursor: id of the last item of the current page; returns the next page. Must be an
      * id this list returned; there is no sentinel value.
      * - before: Cursor: id of the first item of the current page; returns the previous page; same
      * rule as after.
      * - kind: BillionSend extension: agent or human inboxes only One of: "agent", "human".
+     * - pod_id: BillionSend extension: only the inboxes of this pod
      * @param RequestOptions $options
      * @return array<string, mixed>
      */
@@ -169,9 +174,10 @@ final class InboxesService
      * Update an inbox
      *
      * Its name or from_name; BillionSend extensions: expires_in, a new lifetime counted from now,
-     * signature, added to everything the inbox sends, and deactivate_at, which stops the inbox
-     * taking and sending mail without deleting it. On a shared-domain inbox a new from_name is
-     * reviewed first (503 while that review is unavailable). Returns the full inbox.
+     * signature, added to everything the inbox sends, deactivate_at, which stops the inbox taking
+     * and sending mail without deleting it, and semantic_search, which makes its mail searchable by
+     * meaning. On a shared-domain inbox a new from_name is reviewed first (503 while that review is
+     * unavailable). Returns the full inbox.
      *
      * PATCH /inboxes/{inbox_id} (inboxes.update)
      *

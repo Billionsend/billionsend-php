@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 (2026-11-29)
+
+The OpenAPI snapshot follows the document the API publishes now, 266 operations (up from 243), all with a method.
+
+- New services and operations: `pods` (`create`, `list` and `listAll` with the `client_id` filter, `get`, `update`, `delete`, `usage->get`); `agent->wallet` (`get`, `topup`) for an account a crypto wallet opened, where `topup` takes no API key; `templates->ai` (`draft`, `review`); `inboxes->calendar` (`get`, `update`, `listEvents`, `createEvent`, `getAgenda`, `getEvent`, `updateEvent`, `deleteEvent`, `listEventInstances`, `respondToEvent`; the writes read the etag as `'If-Match'` from `$params`); `inboxes->identity` (`get`, `update`, `authorize`).
+- `pod_id` is accepted by the create requests of domains, claims, API keys, webhooks and inboxes and by their lists, and those objects answer it; `deliverability->get()` answers `pods`. `inboxes->threads->search` takes `mode` (`text`, `semantic`, `hybrid`); an inbox answers `semantic_search`.
+- `BillionSendError::getResponseHeaders()` returns the failed answer's headers (lower-case names), so the x402 challenge of a 402 (`payment-required`) can be read; it is empty when there was no HTTP answer.
+- README: sections for the wallet, pods, the calendar, the AI editor and semantic search, and the test addresses.
+
 ## 0.4.0 (2026-11-29)
 
 The OpenAPI snapshot follows the document the API publishes now, 243 operations (up from 193), all with a method.

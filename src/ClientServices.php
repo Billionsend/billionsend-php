@@ -25,6 +25,7 @@ use BillionSend\Service\InboxesService;
 use BillionSend\Service\LogsService;
 use BillionSend\Service\NotificationsService;
 use BillionSend\Service\OauthGrantsService;
+use BillionSend\Service\PodsService;
 use BillionSend\Service\SegmentsService;
 use BillionSend\Service\SuppressionsService;
 use BillionSend\Service\TeamService;
@@ -59,6 +60,7 @@ trait ClientServices
     public readonly LogsService $logs;
     public readonly NotificationsService $notifications;
     public readonly OauthGrantsService $oauthGrants;
+    public readonly PodsService $pods;
     public readonly SegmentsService $segments;
     public readonly SuppressionsService $suppressions;
     public readonly TeamService $team;
@@ -90,6 +92,7 @@ trait ClientServices
         $this->logs = new LogsService($core);
         $this->notifications = new NotificationsService($core);
         $this->oauthGrants = new OauthGrantsService($core);
+        $this->pods = new PodsService($core);
         $this->segments = new SegmentsService($core);
         $this->suppressions = new SuppressionsService($core);
         $this->team = new TeamService($core);

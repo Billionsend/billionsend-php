@@ -3,13 +3,13 @@
     "description": "PHP SDK for the BillionSend email API",
     "type": "library",
     "keywords": ["billionsend", "email", "api", "sdk", "inbox", "smtp", "transactional-email"],
-    "homepage": "https://billionsend.com/docs",
+    "homepage": "https://billionsend.com/docs/sdks/php",
     "license": "MIT",
     "authors": [{"name": "BillionSend"}],
     "support": {
         "issues": "https://github.com/billionsend/billionsend-php/issues",
         "source": "https://github.com/billionsend/billionsend-php",
-        "docs": "https://billionsend.com/docs"
+        "docs": "https://billionsend.com/docs/sdks/php"
     },
     "require": {
         "php": ">=8.1",

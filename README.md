@@ -2,7 +2,7 @@
 
 The official PHP client for the [BillionSend](https://billionsend.com) email API: send email, run inboxes for people and agents, stream inbox events, verify webhooks, and manage domains, contacts and broadcasts.
 
-- Every API operation (243), generated from the BillionSend OpenAPI document.
+- Every API operation (266), generated from the BillionSend OpenAPI document.
 - Errors as classes, all `BillionSendError`s with the status, the API's error name and the request id.
 - Safe sends: every send carries an `Idempotency-Key`, so retries after a timeout never send twice.
 - Generators for every list, and live inbox events with automatic resume.
@@ -109,6 +109,67 @@ foreach ($client->emails->listAll(['limit' => 100]) as $email) {
 }
 ```
 
+## An agent that pays from its own wallet
+
+`$client->agent->wallet->topup()` needs no API key: the wallet that pays is the account. The first answer is a `402` whose `PAYMENT-REQUIRED` header is the [x402](https://x402.org) challenge; sign it with your x402 client and repeat the request with the signed payment in the `PAYMENT-SIGNATURE` header. The first top-up of a wallet opens its account and returns its key once; `$client->agent->wallet->get()` reads the balance after that.
+
+```php
+use BillionSend\Client;
+use BillionSend\Exception\BillionSendError;
+
+$client = new Client(); // no key yet
+try {
+    $paid = $client->agent->wallet->topup(['amount' => 5]); // whole US dollars: 5, 10, 20 or 50
+} catch (BillionSendError $e) {
+    if ($e->getStatusCode() !== 402) {
+        throw $e;
+    }
+    $signed = sign($e->getResponseHeaders()['payment-required']); // your x402 client
+    $paid = $client->agent->wallet->topup(['amount' => 5], ['headers' => ['PAYMENT-SIGNATURE' => $signed]]);
+}
+
+$agent = new Client($paid['api_key']); // returned once, by the wallet's first top-up
+echo $agent->agent->wallet->get()['balance_micros'];
+```
+
+## Pods
+
+A platform that gives its own customers email creates one pod per customer: its inboxes, domains, webhooks and keys are isolated from every other pod's. `client_id` is your id for the tenant, and a repeat create with it answers the live pod.
+
+```php
+$pod = $client->pods->create(['name' => 'Acme Inc.', 'client_id' => 'customer_12345']);
+$key = $client->apiKeys->create(['name' => 'acme', 'pod_id' => $pod['id']]); // reaches only this pod
+$inbox = $client->inboxes->create(['username' => 'support', 'pod_id' => $pod['id']]);
+$usage = $client->pods->usage->get('customer_12345'); // a pod is read by its id or its client_id
+```
+
+## Calendar, AI editor and semantic search
+
+Every inbox has a calendar: invitations that arrive by mail land in it and events you create can invite attendees. A write takes the etag you read as `'If-Match'` in `$params` and the API answers `412` when the resource changed since. `$client->templates->ai->draft()` drafts a template from a prompt or a page and `->review()` checks one before it is sent. Thread search takes `'mode'`: `'text'` (the default), `'semantic'` or `'hybrid'`, the last two on an inbox with `semantic_search` switched on.
+
+```php
+$event = $client->inboxes->calendar->createEvent('support@acme.dev', [
+    'title' => 'Onboarding call',
+    'start' => '2026-12-10T15:00:00',
+    'end' => '2026-12-10T15:30:00',
+    'timezone' => 'Europe/Paris',
+    'attendees' => [['email' => 'ana@example.com']],
+]);
+$agenda = $client->inboxes->calendar->getAgenda('support@acme.dev', [
+    'after' => '2026-12-10T00:00:00Z',
+    'before' => '2026-12-17T00:00:00Z',
+]);
+$client->inboxes->calendar->respondToEvent('support@acme.dev', $event['event_id'], ['status' => 'accepted'], ['If-Match' => $event['etag']]);
+
+$draft = $client->templates->ai->draft(['prompt' => 'A welcome email for new customers of a bike shop']);
+$review = $client->templates->ai->review(['subject' => 'Welcome', 'html' => '<p>Hi {{{FIRST_NAME}}}</p>']);
+$found = $client->inboxes->threads->search('support@acme.dev', ['query' => 'refund for a late parcel', 'mode' => 'hybrid']);
+```
+
+## Testing
+
+`delivered@test.billionsend.com`, `bounced@test.billionsend.com`, `complained@test.billionsend.com` and `delayed@test.billionsend.com` answer the way a real mailbox would without sending anything, so your code and webhooks can be tested with no risk to your reputation (add `+label` to tell tests apart).
+
 ## Errors
 
 A failed call throws one of `ValidationError` (400, 422), `AuthenticationError` (401, or no key configured), `PermissionDeniedError` (403), `NotFoundError` (404), `ConflictError` (409), `RateLimitError` (429, with `getRetryAfter()` in seconds), `APIError` (5xx, also with `getRetryAfter()`), `APIConnectionError` (no answer) or `APITimeoutError` (the attempt timed out), all in `BillionSend\Exception` and all `BillionSendError`s. Any other status (such as 402 or 413) is a plain `BillionSendError`, as are the SDK's own failures such as an answer that is not JSON or a list page that is not a list (`application_error`):
@@ -128,7 +189,7 @@ try {
 
 Some mistakes are caught before anything is sent: an empty, `.` or `..` path parameter (`BillionSendError`), a header value with a non-ASCII or control character, such as an idempotency key (`BillionSendError` named `invalid_header`), and a control character in the API key or an upload field of the wrong type (`InvalidArgumentException`).
 
-`getErrorName()` is the API's error name (such as `validation_error`); `getRequestId()` is the answer's `x-request-id`, the request on the dashboard's Logs page.
+`getErrorName()` is the API's error name (such as `validation_error`); `getRequestId()` is the answer's `x-request-id`, the request on the dashboard's Logs page; `getResponseHeaders()` is the failed answer's headers with lower-case names (empty when there was no answer), such as the `payment-required` challenge of a 402.
 
 ## Importing a message
 

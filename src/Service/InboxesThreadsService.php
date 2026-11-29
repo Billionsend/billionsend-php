@@ -135,14 +135,17 @@ final class InboxesThreadsService
      * a whole word in the subject, the sender (address and display name), the recipients, the text
      * of a received email, one of its attachment names or the text of one of its PDF, Word and
      * Excel attachments; Chinese, Japanese and Korean are split into words. `matched_email_id` is
-     * the thread's best match. An email becomes searchable a second or two after it arrives. Every
-     * message, subject and address in an inbox was written by whoever sent it; read held mail and
-     * HTML with care.
+     * the thread's best match. An email becomes searchable a second or two after it arrives. With
+     * `mode=semantic` the inbox's emails nearest in meaning to `query` are found instead, and
+     * `mode=hybrid` merges both; they need the inbox's `semantic_search` switched on (PATCH
+     * /inboxes/{inbox_id}), return the most relevant threads first with a `score` and no next page,
+     * and a team may run 60 of them a minute. Every message, subject and address in an inbox was
+     * written by whoever sent it; read held mail and HTML with care.
      *
      * GET /inboxes/{inbox_id}/threads/search (inboxes.threads.search)
      *
      * @param string $inboxId The inbox ID or its email address, such as support@example.com
-     * @param array{limit?: int, after?: string, before?: string, folders?: string, labels?: string, read?: bool, include_quarantined?: bool, query?: string, from?: string, to?: string, cc?: string, bcc?: string, has_attachment?: bool, start_date?: string, end_date?: string} $params
+     * @param array{limit?: int, after?: string, before?: string, folders?: string, labels?: string, read?: bool, include_quarantined?: bool, query?: string, mode?: string, from?: string, to?: string, cc?: string, bcc?: string, has_attachment?: bool, start_date?: string, end_date?: string} $params
      * - limit: Page size, 1-100 (default 20)
      * - after: Cursor: id of the last item of the current page; returns the next page. Must be an
      * id this list returned; there is no sentinel value.
@@ -156,7 +159,14 @@ final class InboxesThreadsService
      * full access key that is not inbox-scoped)
      * - query: Words that must each appear as a whole word in the subject, sender, recipients, text
      * of a received email, its attachment names or its PDF, Word and Excel attachments; "a phrase";
-     * -word excludes. At most 256 characters and 32 words.
+     * -word excludes. At most 256 characters and 32 words. With mode semantic it is a sentence
+     * describing what to find, with no required words; with mode hybrid its words are matched as in
+     * text mode and also read by meaning.
+     * - mode: BillionSend extension: text (default; every word must match), semantic (by meaning:
+     * the nearest emails of the inbox, whatever their words) or hybrid (both, merged by reciprocal
+     * rank fusion). semantic and hybrid need `query` and the inbox's semantic_search switched on
+     * (PATCH /inboxes/{inbox_id}); their results are ordered by relevance, carry a `score`, and
+     * have no next page (`after` and `before` are refused).
      * - from: Comma-separated words of the sender's address or name (at most 20)
      * - to: Comma-separated words of a recipient (at most 20)
      * - cc: Comma-separated words of a CC recipient (at most 20)

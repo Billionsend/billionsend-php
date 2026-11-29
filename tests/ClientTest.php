@@ -291,6 +291,53 @@ final class ClientTest extends TestCase
         $this->assertArrayNotHasKey('authorization', $t->requests[0]->headers);
     }
 
+    public function testAWalletTopupSendsNoKeyAndTheErrorCarriesTheChallenge(): void
+    {
+        [$client, $t] = $this->client(function (int $n, Request $r) {
+            if (!isset($r->headers['payment-signature'])) {
+                return FakeTransport::json(402, '{"name":"payment_required","message":"Pay","statusCode":402}', ['payment-required' => 'challenge']);
+            }
+            return FakeTransport::json(200, '{"object":"agent_wallet_topup","status":"credited","api_key":"bs_new"}');
+        });
+        try {
+            $client->agent->wallet->topup(['amount' => 5]);
+            $this->fail('A 402 should throw');
+        } catch (BillionSendError $e) {
+            $this->assertSame(402, $e->getStatusCode());
+            $this->assertSame('challenge', $e->getResponseHeaders()['payment-required']);
+        }
+        $paid = $client->agent->wallet->topup(['amount' => 5], ['headers' => ['PAYMENT-SIGNATURE' => 'signed']]);
+        $this->assertSame('bs_new', $paid['api_key']);
+        foreach ($t->requests as $request) {
+            $this->assertArrayNotHasKey('authorization', $request->headers);
+        }
+    }
+
+    public function testCalendarWritesSendIfMatch(): void
+    {
+        [$client, $t] = $this->client(fn () => FakeTransport::json(200, '{"event_id":"e1"}'));
+        $client->inboxes->calendar->updateEvent('support@acme.dev', 'e1', ['title' => 'Moved'], ['If-Match' => '"v3"']);
+        $this->assertSame('PATCH', $t->requests[0]->method);
+        $this->assertSame('"v3"', $t->requests[0]->headers['if-match']);
+        $this->assertStringContainsString('/inboxes/support%40acme.dev/calendar/events/e1', $t->requests[0]->url);
+    }
+
+    public function testPodsListAllWalksForward(): void
+    {
+        [$client, $t] = $this->client(function (int $n, Request $r) {
+            return str_contains($r->url, 'after=')
+                ? FakeTransport::json(200, '{"object":"list","has_more":false,"data":[{"id":"p1"}]}')
+                : FakeTransport::json(200, '{"object":"list","has_more":true,"data":[{"id":"p2"}]}');
+        });
+        $ids = [];
+        foreach ($client->pods->listAll(['client_id' => 'customer-7']) as $pod) {
+            $ids[] = $pod['id'];
+        }
+        $this->assertSame(['p2', 'p1'], $ids);
+        $this->assertStringContainsString('client_id=customer-7', $t->requests[0]->url);
+        $this->assertStringContainsString('after=p2', $t->requests[1]->url);
+    }
+
     public function testHandsBackTheResponseHeaders(): void
     {
         [$client] = $this->client(fn () => FakeTransport::json(200, '{"id":"e1"}', ['x-request-id' => 'req_9']));

@@ -19,10 +19,12 @@ use BillionSend\Pagination;
  */
 final class TemplatesService
 {
+    public readonly TemplatesAiService $ai;
     public readonly TemplatesVersionsService $versions;
 
     public function __construct(private readonly Core $core)
     {
+        $this->ai = new TemplatesAiService($core);
         $this->versions = new TemplatesVersionsService($core);
     }
 

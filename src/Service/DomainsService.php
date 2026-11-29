@@ -103,12 +103,14 @@ final class DomainsService
      *
      * GET /domains (domains.list)
      *
-     * @param array{limit?: int, after?: string, before?: string} $params
+     * @param array{limit?: int, after?: string, before?: string, pod_id?: string} $params
      * - limit: Page size, 1-100 (default 20)
      * - after: Cursor: id of the last item of the current page; returns the next page. Must be an
      * id this list returned; there is no sentinel value.
      * - before: Cursor: id of the first item of the current page; returns the previous page; same
      * rule as after.
+     * - pod_id: BillionSend extension: only the objects of this pod (a pod's key sees its own
+     * alone)
      * @param RequestOptions $options
      * @return array<string, mixed>
      */

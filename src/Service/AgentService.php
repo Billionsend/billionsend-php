@@ -20,10 +20,12 @@ use BillionSend\Pagination;
 final class AgentService
 {
     public readonly AgentBillingService $billing;
+    public readonly AgentWalletService $wallet;
 
     public function __construct(private readonly Core $core)
     {
         $this->billing = new AgentBillingService($core);
+        $this->wallet = new AgentWalletService($core);
     }
 
     /**

@@ -319,7 +319,7 @@ final class Core
             }
         }
         $requestId = $response->header('x-request-id');
-        return match (true) {
+        $error = match (true) {
             $status === 400, $status === 422 => new ValidationError($message, $name, $status, $requestId),
             $status === 401 => new AuthenticationError($message, $name, $status, $requestId),
             $status === 403 => new PermissionDeniedError($message, $name, $status, $requestId),
@@ -329,6 +329,7 @@ final class Core
             $status >= 500 => new APIError($message, $name, $status, $requestId, self::parseRetryAfter($response->header('retry-after'))),
             default => new BillionSendError($message, $name, $status, $requestId),
         };
+        return $error->withResponseHeaders($response->headers);
     }
 
     /** A new idempotency key: a random UUID (version 4). */

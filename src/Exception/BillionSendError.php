@@ -18,6 +18,9 @@ namespace BillionSend\Exception;
  */
 class BillionSendError extends \RuntimeException
 {
+    /** @var array<string, string> */
+    private array $responseHeaders = [];
+
     public function __construct(
         string $message,
         private readonly string $errorName = 'application_error',
@@ -41,6 +44,28 @@ class BillionSendError extends \RuntimeException
     public function getRequestId(): ?string
     {
         return $this->requestId;
+    }
+
+    /**
+     * The headers of the answer that failed, with lower-case names; empty when there was no HTTP
+     * answer. An x402 payment challenge is the `payment-required` header of a 402.
+     *
+     * @return array<string, string>
+     */
+    public function getResponseHeaders(): array
+    {
+        return $this->responseHeaders;
+    }
+
+    /**
+     * @internal Set by the client when it maps an answer to its error.
+     *
+     * @param array<string, string> $headers
+     */
+    public function withResponseHeaders(array $headers): static
+    {
+        $this->responseHeaders = $headers;
+        return $this;
     }
 
     /**
