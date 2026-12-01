@@ -26,8 +26,6 @@ final class CoverageCalls
             'agent.claimEmail' => static fn (Client $c): array => $c->agent->claimEmail(),
             'agent.signup' => static fn (Client $c): array => $c->agent->signup([]),
             'agent.status' => static fn (Client $c): array => $c->agent->status(),
-            'agent.wallet.get' => static fn (Client $c): array => $c->agent->wallet->get(),
-            'agent.wallet.topup' => static fn (Client $c): array => $c->agent->wallet->topup([]),
             'apiKeys.create' => static fn (Client $c): array => $c->apiKeys->create([]),
             'apiKeys.delete' => static fn (Client $c): array => $c->apiKeys->delete('p1'),
             'apiKeys.list' => static fn (Client $c): array => $c->apiKeys->list(),

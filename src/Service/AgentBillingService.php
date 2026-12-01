@@ -64,16 +64,11 @@ final class AgentBillingService
      *
      * BillionSend extension, for an unclaimed account. Pays the oldest open invoice of the plan
      * (`payment_due` in `GET /agent/billing`) for exactly what it still owes. An invoice left
-     * unpaid 3 days past its due date cancels the plan. The payment is a machine payment: without a
-     * credential the answer is HTTP 402 with two challenges for the same amount, a
-     * `WWW-Authenticate: Payment` header (MPP, https://mpp.dev: a card through Stripe's Link
-     * wallet, or a stablecoin) and a `PAYMENT-REQUIRED` header (x402, https://x402.org: USDC on
-     * Base). Pay either and repeat the request with the credential: for MPP in the
-     * `Payment-Authorization` header, for x402 in the `PAYMENT-SIGNATURE` header (the
-     * `Authorization` header stays your API key); an x402 payment is answered with
-     * `PAYMENT-RESPONSE`, the settlement. A card payment needs a person to approve it in the Link
-     * wallet; a stablecoin payment needs no one (Stripe opens it to US accounts, outside New York,
-     * and by request elsewhere).
+     * unpaid 3 days past its due date cancels the plan. The payment is a machine payment (MPP,
+     * https://mpp.dev): without a credential the answer is HTTP 402 with the challenge to pay in
+     * the `WWW-Authenticate: Payment` header. Pay it and repeat the request with the credential in
+     * the `Payment-Authorization` header (the `Authorization` header stays your API key). The
+     * challenge names the payment methods it takes.
      *
      * POST /agent/billing/invoice (agent.billing.payInvoice)
      *
@@ -91,19 +86,13 @@ final class AgentBillingService
      * BillionSend extension, for an unclaimed account. Buys the plan at the price `GET
      * /agent/billing` lists plus tax (Stripe Tax, worked out from the address the request came
      * from; the challenge asks for the total); once it is applied the account takes the plan's
-     * limits and sends from its shared-domain inbox, with no checkout page and no person (a
-     * stablecoin payment needs no one at all). The plan is billed by invoice: each period's invoice
-     * is due 7 days after it opens, and `POST /agent/billing/invoice` pays it. Overage is off, so
-     * sending stops at the plan's included volume. The payment is a machine payment: without a
-     * credential the answer is HTTP 402 with two challenges for the same amount, a
-     * `WWW-Authenticate: Payment` header (MPP, https://mpp.dev: a card through Stripe's Link
-     * wallet, or a stablecoin) and a `PAYMENT-REQUIRED` header (x402, https://x402.org: USDC on
-     * Base). Pay either and repeat the request with the credential: for MPP in the
-     * `Payment-Authorization` header, for x402 in the `PAYMENT-SIGNATURE` header (the
-     * `Authorization` header stays your API key); an x402 payment is answered with
-     * `PAYMENT-RESPONSE`, the settlement. A card payment needs a person to approve it in the Link
-     * wallet; a stablecoin payment needs no one (Stripe opens it to US accounts, outside New York,
-     * and by request elsewhere).
+     * limits and sends from its shared-domain inbox, with no checkout page. The plan is billed by
+     * invoice: each period's invoice is due 7 days after it opens, and `POST
+     * /agent/billing/invoice` pays it. Overage is off, so sending stops at the plan's included
+     * volume. The payment is a machine payment (MPP, https://mpp.dev): without a credential the
+     * answer is HTTP 402 with the challenge to pay in the `WWW-Authenticate: Payment` header. Pay
+     * it and repeat the request with the credential in the `Payment-Authorization` header (the
+     * `Authorization` header stays your API key). The challenge names the payment methods it takes.
      *
      * POST /agent/billing/plan (agent.billing.subscribe)
      *

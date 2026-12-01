@@ -291,25 +291,17 @@ final class ClientTest extends TestCase
         $this->assertArrayNotHasKey('authorization', $t->requests[0]->headers);
     }
 
-    public function testAWalletTopupSendsNoKeyAndTheErrorCarriesTheChallenge(): void
+    public function testTheErrorCarriesTheFailedAnswersHeaders(): void
     {
-        [$client, $t] = $this->client(function (int $n, Request $r) {
-            if (!isset($r->headers['payment-signature'])) {
-                return FakeTransport::json(402, '{"name":"payment_required","message":"Pay","statusCode":402}', ['payment-required' => 'challenge']);
-            }
-            return FakeTransport::json(200, '{"object":"agent_wallet_topup","status":"credited","api_key":"bs_new"}');
+        [$client] = $this->client(function (int $n, Request $r) {
+            return FakeTransport::json(404, '{"name":"not_found","message":"No such email","statusCode":404}', ['x-request-id' => 'req_1']);
         });
         try {
-            $client->agent->wallet->topup(['amount' => 5]);
-            $this->fail('A 402 should throw');
+            $client->emails->get('missing');
+            $this->fail('A 404 should throw');
         } catch (BillionSendError $e) {
-            $this->assertSame(402, $e->getStatusCode());
-            $this->assertSame('challenge', $e->getResponseHeaders()['payment-required']);
-        }
-        $paid = $client->agent->wallet->topup(['amount' => 5], ['headers' => ['PAYMENT-SIGNATURE' => 'signed']]);
-        $this->assertSame('bs_new', $paid['api_key']);
-        foreach ($t->requests as $request) {
-            $this->assertArrayNotHasKey('authorization', $request->headers);
+            $this->assertSame(404, $e->getStatusCode());
+            $this->assertSame('req_1', $e->getResponseHeaders()['x-request-id']);
         }
     }
 

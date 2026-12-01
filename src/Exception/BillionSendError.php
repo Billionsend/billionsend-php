@@ -48,7 +48,7 @@ class BillionSendError extends \RuntimeException
 
     /**
      * The headers of the answer that failed, with lower-case names; empty when there was no HTTP
-     * answer. An x402 payment challenge is the `payment-required` header of a 402.
+     * answer.
      *
      * @return array<string, string>
      */

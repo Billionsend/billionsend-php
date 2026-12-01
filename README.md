@@ -2,7 +2,7 @@
 
 The official PHP client for the [BillionSend](https://billionsend.com) email API: send email, run inboxes for people and agents, stream inbox events, verify webhooks, and manage domains, contacts and broadcasts.
 
-- Every API operation (266), generated from the BillionSend OpenAPI document.
+- Every API operation (264), generated from the BillionSend OpenAPI document.
 - Errors as classes, all `BillionSendError`s with the status, the API's error name and the request id.
 - Safe sends: every send carries an `Idempotency-Key`, so retries after a timeout never send twice.
 - Generators for every list, and live inbox events with automatic resume.
@@ -109,29 +109,6 @@ foreach ($client->emails->listAll(['limit' => 100]) as $email) {
 }
 ```
 
-## An agent that pays from its own wallet
-
-`$client->agent->wallet->topup()` needs no API key: the wallet that pays is the account. The first answer is a `402` whose `PAYMENT-REQUIRED` header is the [x402](https://x402.org) challenge; sign it with your x402 client and repeat the request with the signed payment in the `PAYMENT-SIGNATURE` header. The first top-up of a wallet opens its account and returns its key once; `$client->agent->wallet->get()` reads the balance after that.
-
-```php
-use BillionSend\Client;
-use BillionSend\Exception\BillionSendError;
-
-$client = new Client(); // no key yet
-try {
-    $paid = $client->agent->wallet->topup(['amount' => 5]); // whole US dollars: 5, 10, 20 or 50
-} catch (BillionSendError $e) {
-    if ($e->getStatusCode() !== 402) {
-        throw $e;
-    }
-    $signed = sign($e->getResponseHeaders()['payment-required']); // your x402 client
-    $paid = $client->agent->wallet->topup(['amount' => 5], ['headers' => ['PAYMENT-SIGNATURE' => $signed]]);
-}
-
-$agent = new Client($paid['api_key']); // returned once, by the wallet's first top-up
-echo $agent->agent->wallet->get()['balance_micros'];
-```
-
 ## Pods
 
 A platform that gives its own customers email creates one pod per customer: its inboxes, domains, webhooks and keys are isolated from every other pod's. `client_id` is your id for the tenant, and a repeat create with it answers the live pod.
@@ -189,7 +166,7 @@ try {
 
 Some mistakes are caught before anything is sent: an empty, `.` or `..` path parameter (`BillionSendError`), a header value with a non-ASCII or control character, such as an idempotency key (`BillionSendError` named `invalid_header`), and a control character in the API key or an upload field of the wrong type (`InvalidArgumentException`).
 
-`getErrorName()` is the API's error name (such as `validation_error`); `getRequestId()` is the answer's `x-request-id`, the request on the dashboard's Logs page; `getResponseHeaders()` is the failed answer's headers with lower-case names (empty when there was no answer), such as the `payment-required` challenge of a 402.
+`getErrorName()` is the API's error name (such as `validation_error`); `getRequestId()` is the answer's `x-request-id`, the request on the dashboard's Logs page; `getResponseHeaders()` is the failed answer's headers with lower-case names (empty when there was no answer).
 
 ## Importing a message
 
