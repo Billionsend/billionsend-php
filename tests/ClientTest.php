@@ -289,6 +289,8 @@ final class ClientTest extends TestCase
         [$client, $t] = $this->client(fn () => FakeTransport::json(201, '{}'));
         $client->agent->signup(['human_email' => 'ana@example.com']);
         $this->assertArrayNotHasKey('authorization', $t->requests[0]->headers);
+        $client->agent->verify(['id' => '00000000-0000-4000-8000-000000000001', 'code' => '123456']);
+        $this->assertArrayNotHasKey('authorization', $t->requests[1]->headers);
     }
 
     public function testTheErrorCarriesTheFailedAnswersHeaders(): void

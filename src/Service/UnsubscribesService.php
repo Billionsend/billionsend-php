@@ -74,4 +74,24 @@ final class UnsubscribesService
     {
         return Pagination::walk(fn (array $page): array => $this->list($page, $options), $params);
     }
+
+    /**
+     * Send a domain resubscribe confirmation email
+     *
+     * Sends a confirmation email from the specified domain when the address has a domain-level
+     * opt-out on it. The email carries a signed link to the domain's hosted unsubscribe page, where
+     * only the recipient can press Resubscribe to remove that domain's opt-out row. Team-wide
+     * opt-outs, hard bounces, complaints and cross-team suppressions are never bypassed. At most
+     * one confirmation email is sent per address and domain every 24 hours.
+     *
+     * POST /unsubscribes/resubscribe (unsubscribes.resubscribe)
+     *
+     * @param array<string, mixed> $body The request body.
+     * @param RequestOptions $options
+     * @return array<string, mixed>
+     */
+    public function resubscribe(array $body, array $options = []): array
+    {
+        return $this->core->request(new Operation('unsubscribes.resubscribe', 'POST', '/unsubscribes/resubscribe', [], false, false, []), [], $body, $options);
+    }
 }

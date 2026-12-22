@@ -45,14 +45,11 @@ final class AgentService
     /**
      * Sign up as an agent
      *
-     * BillionSend extension, no API key needed. Creates an account for an agent without a person
-     * present: a team named after the agent, one inbox on the shared domain (no DNS) and an
-     * inbox-scoped key for it, so the agent can receive mail at once. The account is **unclaimed**:
-     * it only receives, and every send answers 403 `team_unclaimed`. A claim link goes to
-     * `human_email`; the person opens it, signs in and claims the account, which becomes theirs on
-     * the Free plan (the key keeps working, as an inbox-scoped key under their team). An account
-     * nobody claims deletes itself 7 days after signup. Limits: 3 signups per client address per
-     * hour, 100 per hour in all, 3 per `human_email` per day.
+     * BillionSend extension, no API key needed. The first of two steps: it checks `human_email` and
+     * sends it a six-digit code. No account, inbox or key exists until `POST /agent/signup/verify`
+     * is given that code, which works for 10 minutes. Limits: 3 signups per client address per
+     * hour, 100 per hour in all, 3 per `human_email` per day, and 10 per email domain per day
+     * (public providers aside).
      *
      * POST /agent/signup (agent.signup)
      *
@@ -80,5 +77,28 @@ final class AgentService
     public function status(array $options = []): array
     {
         return $this->core->request(new Operation('agent.status', 'GET', '/agent/status', [], false, false, []), [], null, $options);
+    }
+
+    /**
+     * Finish an agent signup
+     *
+     * BillionSend extension, no API key needed. Takes the code mailed to `human_email` and creates
+     * the account: a team named after the agent, one inbox on the shared domain (no DNS) and an
+     * inbox-scoped key for it. The account is **unclaimed**: it only receives, and every send
+     * answers 403 `team_unclaimed`. A claim link goes to `human_email`; the person opens it, signs
+     * in and claims the account, which becomes theirs on the Free plan (the key keeps working, as
+     * an inbox-scoped key under their team). An account nobody claims deletes itself 7 days after
+     * signup. A signup takes 5 tries in all; at most 3 unclaimed accounts wait on one email domain
+     * at once (public providers aside).
+     *
+     * POST /agent/signup/verify (agent.verify)
+     *
+     * @param array<string, mixed> $body The request body.
+     * @param RequestOptions $options
+     * @return array<string, mixed>
+     */
+    public function verify(array $body, array $options = []): array
+    {
+        return $this->core->request(new Operation('agent.verify', 'POST', '/agent/signup/verify', [], false, true, []), [], $body, $options);
     }
 }

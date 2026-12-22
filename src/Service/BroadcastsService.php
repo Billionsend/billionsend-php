@@ -124,6 +124,27 @@ final class BroadcastsService
     }
 
     /**
+     * Estimate a broadcast's send
+     *
+     * BillionSend extension. Runs every check sending runs and asks the send planner when this
+     * draft would finish if sent now (or at `scheduled_at`), and changes nothing: the answer is
+     * what `POST /broadcasts/{id}/send` would answer, with the same `finishes_at` and `warning`,
+     * and the same refusals (403 sending paused, 422 too large or invalid). `finishes_at` is null
+     * when no estimate can be made.
+     *
+     * POST /broadcasts/{id}/estimate (broadcasts.estimate)
+     *
+     * @param string $id
+     * @param array<string, mixed>|null $body The request body.
+     * @param RequestOptions $options
+     * @return array<string, mixed>
+     */
+    public function estimate(string $id, ?array $body = null, array $options = []): array
+    {
+        return $this->core->request(new Operation('broadcasts.estimate', 'POST', '/broadcasts/{id}/estimate', ['id' => $id], false, false, []), [], $body, $options);
+    }
+
+    /**
      * Retrieve a broadcast
      *
      * GET /broadcasts/{id} (broadcasts.get)
